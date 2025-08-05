@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Random User</title>
+
+  <!-- Bootstrap CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet" />
+
+  <!-- Axios -->
+  <script src="https://cdn.jsdelivr.net/npm/axios/dist/axios.min.js"></script>
+
+  <!-- Plotly.js -->
+  <script src="https://cdn.plot.ly/plotly-latest.min.js"></script>
+
+  <style>
+    body {
+      background: #f9fafb;
+      font-family: 'Segoe UI', sans-serif;
+      padding: 20px;
+    }
+    .user-card {
+      background: #fff;
+      border-radius: 10px;
+      padding: 15px;
+      margin-bottom: 15px;
+      box-shadow: 0 0 5px rgba(0,0,0,0.1);
+      text-align: center;
+    }
+    .user-card img {
+      border-radius: 50%;
+      margin-bottom: 10px;
+    }
+    #charts {
+      margin-top: 40px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="container">
+  <h1 class="text-center text-primary mb-4">Random User</h1>
+
+  <!-- ส่วนกรอกจำนวน -->
+  <div class="row justify-content-center mb-4">
+    <div class="col-md-4">
+      <div class="input-group">
+        <input type="number" id="userCount" class="form-control" min="1" max="100" value="50" />
+        <button onclick="fetchRandomUsers()" class="btn btn-primary">ดึงข้อมูล</button>
+      </div>
+      <small class="text-muted">เลือกจำนวนผู้ใช้ที่ต้องการดึง (1 - 100 คน)</small>
+    </div>
+  </div>
+
+  <!-- รายการผู้ใช้ -->
+  <div id="user-list" class="row"></div>
+
+  <!-- กราฟเพศ -->
+  <div id="charts" class="row justify-content-center">
+    <div id="genderChart" class="col-md-6"></div>
+  </div>
+</div>
+
+<script>
+  async function fetchRandomUsers() {
+    const userList = document.getElementById('user-list');
+    const countInput = document.getElementById('userCount');
+    const count = parseInt(countInput.value);
+
+    // ตรวจสอบค่า
+    if (isNaN(count) || count < 1 || count > 100) {
+      alert('กรุณากรอกจำนวนผู้ใช้ระหว่าง 1 ถึง 100 คน');
+      return;
+    }
+
+    userList.innerHTML = '<p class="text-center text-muted">กำลังโหลดข้อมูล...</p>';
+
+    try {
+      const res = await axios.get(`https://randomuser.me/api/?results=${count}`);
+      const users = res.data.results;
+
+      userList.innerHTML = '';
+      const genderCount = { male: 0, female: 0 };
+
+      users.forEach(user => {
+        const div = document.createElement('div');
+        div.className = 'col-md-3 user-card';
+        div.innerHTML = `
+          <img src="${user.picture.medium}" alt="User" />
+          <h6>${user.name.first} ${user.name.last}</h6>
+          <p>${user.location.country}</p>
+          <p>เพศ: ${user.gender === 'male' ? 'ชาย' : 'หญิง'}</p>
+        `;
+        userList.appendChild(div);
+
+        // เก็บสถิติเพศ
+        genderCount[user.gender]++;
+      });
+
+      drawGenderChart(genderCount);
+    } catch (err) {
+      userList.innerHTML = '<p class="text-danger text-center">การดึงข้อมูลล้มเหลว</p>';
+      console.error(err);
+    }
+  }
+
+  function drawGenderChart(data) {
+    const genderData = [{
+      values: [data.male, data.female],
+      labels: ['ชาย', 'หญิง'],
+      type: 'pie',
+      marker: { colors: ['#2196f3', '#e91e63'] }
+    }];
+
+    const layout = {
+      title: 'สัดส่วนเพศผู้ใช้งาน',
+      height: 350
+    };
+
+    Plotly.newPlot('genderChart', genderData, layout);
+  }
+
+  // โหลดเริ่มต้น 50 คน
+  fetchRandomUsers();
+</script>
+
+</body>
+</html>
